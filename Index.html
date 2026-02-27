@@ -1,0 +1,243 @@
+"use client";
+
+import React, { useState, useRef } from 'react';
+import { 
+  Play, Sparkles, Film, Download, Clock, Zap, Upload, 
+  LogIn, LogOut, User, Image as ImageIcon, Share2, 
+  Trash2, Globe, Monitor, Camera, Wand2, Layers, Video,
+  Cpu, Activity
+} from 'lucide-react';
+
+export default function VeoMasterStudio() {
+  // --- CORE STATE ---
+  const [user, setUser] = useState<{ name: string; tokens: number } | null>(null);
+  const [prompt, setPrompt] = useState("");
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [videos, setVideos] = useState<any[]>([]);
+  const [aspectRatio, setAspectRatio] = useState<'16:9' | '9:16'>('16:9');
+  const [activePreset, setActivePreset] = useState("Cinematic");
+  
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // --- LOGIC: AUTHENTICATION ---
+  const handleAuth = () => {
+    if (user) setUser(null);
+    else setUser({ name: "Global Director", tokens: 500 });
+  };
+
+  // --- LOGIC: I2V UPLOAD ---
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => setSelectedImage(reader.result as string);
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // --- LOGIC: HIGH-SPEED DOWNLOAD ---
+  const triggerDownload = async (url: string, name: string) => {
+    try {
+      const response = await fetch(url);
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = `VEO3_STUDIO_${name.substring(0, 10)}.mp4`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } catch (e) {
+      alert("Encryption check failed. Try again.");
+    }
+  };
+
+  // --- LOGIC: VEO 3.1 ENGINE INVOCATION ---
+  const runGeneration = async () => {
+    if (!prompt || !user || user.tokens < 20) return;
+    setIsGenerating(true);
+
+    // This mocks the Google Vertex AI / Veo 3.1 Model Latency
+    setTimeout(() => {
+      const newVideo = {
+        id: Math.random().toString(36).substr(2, 9),
+        prompt: `${activePreset} Style: ${prompt}`,
+        url: "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+        type: selectedImage ? 'Image-to-Video' : 'Text-to-Video',
+        ratio: aspectRatio,
+        created_at: new Date().toLocaleTimeString(),
+      };
+      setVideos([newVideo, ...videos]);
+      setUser({ ...user, tokens: user.tokens - 20 });
+      setIsGenerating(false);
+      setPrompt("");
+      setSelectedImage(null);
+    }, 5000);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#020202] text-zinc-100 font-sans selection:bg-blue-500/50">
+      
+      {/* GLOSS NAVBAR */}
+      <nav className="border-b border-white/5 p-4 flex justify-between items-center bg-black/80 backdrop-blur-3xl sticky top-0 z-50">
+        <div className="flex items-center gap-3 group cursor-pointer">
+          <div className="bg-gradient-to-tr from-blue-700 to-indigo-600 p-2 rounded-xl shadow-[0_0_25px_rgba(37,99,235,0.4)] transition-transform group-hover:scale-110">
+            <Video size={20} className="text-white fill-white"/>
+          </div>
+          <span className="font-black text-2xl tracking-tighter uppercase italic bg-clip-text text-transparent bg-gradient-to-r from-white to-zinc-600">
+            VEO.3 STUDIO
+          </span>
+        </div>
+        
+        <div className="flex items-center gap-6">
+          <div className="hidden lg:flex items-center gap-4 text-[9px] font-black text-zinc-500 tracking-[0.3em]">
+            <span className="flex items-center gap-1.5"><Cpu size={14} className="text-blue-500"/> GPU: H100_v3</span>
+            <span className="flex items-center gap-1.5"><Activity size={14} className="text-green-500"/> 48ms LATENCY</span>
+          </div>
+          {user ? (
+            <div className="flex items-center gap-4 bg-zinc-900/60 p-1.5 pr-4 rounded-full border border-white/10">
+              <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center font-bold text-xs shadow-lg">{user.name[0]}</div>
+              <div className="text-[10px] font-black text-blue-400">TOKENS: {user.tokens}</div>
+              <button onClick={handleAuth} className="text-zinc-500 hover:text-red-400 transition ml-2"><LogOut size={16}/></button>
+            </div>
+          ) : (
+            <button onClick={handleAuth} className="bg-white text-black px-8 py-3 rounded-full text-[10px] font-black uppercase hover:scale-105 transition-all shadow-lg shadow-white/10">
+              Connect to Engine
+            </button>
+          )}
+        </div>
+      </nav>
+
+      <main className="max-w-[1700px] mx-auto p-6 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-12">
+        
+        {/* PRODUCTION CONTROLS */}
+        <div className="lg:col-span-5 space-y-8">
+          <div className="bg-zinc-900/40 border border-white/5 rounded-[3rem] p-10 backdrop-blur-xl shadow-2xl relative overflow-hidden">
+            <h2 className="text-xl font-black mb-8 flex items-center gap-3 tracking-widest text-zinc-300">
+              <Wand2 size={24} className="text-blue-500"/> PRODUCTION CORE
+            </h2>
+
+            {/* I2V DROPZONE */}
+            <div 
+              onClick={() => fileInputRef.current?.click()}
+              className="relative w-full aspect-video bg-black/60 border-2 border-dashed border-white/5 rounded-[2.5rem] mb-10 flex flex-col items-center justify-center cursor-pointer group hover:border-blue-500/40 transition-all overflow-hidden shadow-inner"
+            >
+              {selectedImage ? (
+                <div className="relative w-full h-full p-2">
+                  <img src={selectedImage} alt="Reference" className="w-full h-full object-cover rounded-[2rem] opacity-70" />
+                  <button onClick={(e) => {e.stopPropagation(); setSelectedImage(null);}} className="absolute top-6 right-6 bg-red-600/90 p-3 rounded-full hover:bg-red-500 transition shadow-2xl border border-white/10"><Trash2 size={20}/></button>
+                </div>
+              ) : (
+                <>
+                  <div className="p-6 bg-zinc-900 rounded-full mb-4 group-hover:scale-110 transition-transform border border-white/5 shadow-xl">
+                    <ImageIcon size={32} className="text-zinc-600 group-hover:text-blue-500"/>
+                  </div>
+                  <span className="text-[10px] font-black text-zinc-600 uppercase tracking-[0.3em] group-hover:text-zinc-400">Reference Frame (I2V)</span>
+                </>
+              )}
+              <input type="file" ref={fileInputRef} onChange={handleImageSelect} className="hidden" accept="image/*" />
+            </div>
+
+            <div className="space-y-8">
+              {/* STYLE CHIPS */}
+              <div className="space-y-3">
+                <label className="text-[9px] font-black text-zinc-600 uppercase tracking-widest px-2">Visual Palette</label>
+                <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
+                  {["Cinematic", "Cyberpunk", "Vintage", "Nature", "Hyper-Real"].map(p => (
+                    <button key={p} onClick={() => setActivePreset(p)} className={`px-5 py-2.5 rounded-2xl text-[10px] font-black whitespace-nowrap transition-all border ${activePreset === p ? 'bg-blue-600 text-white border-blue-500' : 'bg-white/5 text-zinc-600 hover:text-white border-white/5'}`}>{p}</button>
+                  ))}
+                </div>
+              </div>
+
+              {/* SCRIPT INPUT */}
+              <div className="space-y-3">
+                <label className="text-[9px] font-black text-zinc-600 uppercase tracking-widest px-2">Action Description</label>
+                <textarea 
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  placeholder="The camera orbits a burning star, solar flares erupting in 8k..."
+                  className="w-full h-48 bg-black/60 border border-white/10 rounded-[2rem] p-7 text-sm focus:border-blue-500/50 outline-none resize-none transition-all placeholder:text-zinc-800 leading-relaxed"
+                />
+              </div>
+
+              {/* RATIO & QUALITY */}
+              <div className="flex items-center justify-between">
+                <div className="flex bg-black/60 p-1.5 rounded-2xl border border-white/5">
+                  <button onClick={() => setAspectRatio('16:9')} className={`px-8 py-2.5 rounded-xl text-[10px] font-black transition-all ${aspectRatio === '16:9' ? 'bg-zinc-800 text-white shadow-xl' : 'text-zinc-700'}`}>16:9</button>
+                  <button onClick={() => setAspectRatio('9:16')} className={`px-8 py-2.5 rounded-xl text-[10px] font-black transition-all ${aspectRatio === '9:16' ? 'bg-zinc-800 text-white shadow-xl' : 'text-zinc-700'}`}>9:16</button>
+                </div>
+                <div className="text-[10px] font-black text-zinc-600 tracking-tighter italic">MAX BITRATE_50MBPS</div>
+              </div>
+
+              {/* ENGINE START */}
+              <button 
+                onClick={runGeneration}
+                disabled={isGenerating || !user || !prompt}
+                className="w-full h-20 bg-gradient-to-r from-blue-700 to-indigo-700 hover:scale-[1.02] disabled:opacity-20 text-white font-black rounded-[2rem] transition-all flex items-center justify-center gap-4 text-xl shadow-[0_20px_40px_rgba(37,99,235,0.2)] active:scale-95"
+              >
+                {isGenerating ? (
+                  <><div className="w-6 h-6 border-2 border-white/20 border-t-white rounded-full animate-spin"/> ENGINE RENDERING</>
+                ) : (
+                  <><Sparkles size={24}/> GENERATE SEQUENCE</>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* SEQUENCE ARCHIVE */}
+        <div className="lg:col-span-7 space-y-8">
+          <div className="flex items-center justify-between border-b border-white/5 pb-6">
+            <h3 className="text-xs font-black uppercase tracking-[0.5em] text-zinc-500 flex items-center gap-3"><Layers size={20}/> Production_Archive</h3>
+            <span className="text-[10px] font-mono text-zinc-600">{videos.length} SEGMENTS PROCESSED</span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+            {isGenerating && (
+              <div className="aspect-video bg-zinc-900/30 animate-pulse rounded-[3rem] border border-white/5 flex flex-col items-center justify-center overflow-hidden">
+                <div className="w-14 h-14 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mb-4 shadow-[0_0_15px_rgba(59,130,246,0.5)]" />
+                <p className="text-[10px] font-black text-zinc-700 uppercase tracking-[0.4em]">Diffusing Latents</p>
+              </div>
+            )}
+
+            {videos.length === 0 && !isGenerating && (
+              <div className="col-span-full py-48 border-2 border-dashed border-white/5 rounded-[4rem] flex flex-col items-center justify-center text-zinc-800 group">
+                <Play size={64} className="mb-6 opacity-5 group-hover:scale-110 transition-transform duration-700"/>
+                <p className="font-black uppercase text-[10px] tracking-[0.5em] opacity-10 italic">Studio_Idle</p>
+              </div>
+            )}
+
+            {videos.map((vid) => (
+              <div key={vid.id} className="group bg-zinc-900/10 rounded-[3rem] overflow-hidden border border-white/5 hover:border-blue-500/40 transition-all duration-700 shadow-2xl">
+                <div className="relative aspect-video overflow-hidden">
+                  <video 
+                    src={vid.url} 
+                    className="w-full h-full object-cover transition-transform duration-[4s] group-hover:scale-110" 
+                    muted loop onMouseOver={e => e.currentTarget.play()} onMouseOut={e => e.currentTarget.pause()}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-8">
+                    <div className="flex justify-between w-full items-center translate-y-6 group-hover:translate-y-0 transition-transform duration-500">
+                      <div className="flex gap-3">
+                        <button onClick={() => triggerDownload(vid.url, vid.prompt)} className="bg-white text-black p-5 rounded-3xl hover:bg-blue-600 hover:text-white transition-all shadow-2xl scale-90 group-hover:scale-100"><Download size={24}/></button>
+                        <button className="bg-white/10 text-white p-5 rounded-3xl hover:bg-white/20 transition-all backdrop-blur-xl border border-white/10 scale-90 group-hover:scale-100"><Share2 size={24}/></button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="p-8 space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[9px] bg-blue-600/20 text-blue-400 px-3 py-1 rounded-full font-black uppercase tracking-widest border border-blue-400/20">{vid.type}</span>
+                    <span className="text-[9px] text-zinc-700 font-mono italic">{vid.created_at}</span>
+                  </div>
+                  <p className="text-xs text-zinc-400 font-medium italic line-clamp-1 leading-relaxed">"{vid.prompt}"</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
